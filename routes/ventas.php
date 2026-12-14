@@ -12,6 +12,7 @@ Route::patch('ventas/{venta}/cambiar-comprador', [VentaController::class, 'cambi
 Route::get('ventas/{venta}/detalleInteresMoratorio', [VentaController::class, 'detalleInteresMoratorio']);
 Route::get('ventas/{venta}/estado-de-cuenta', [VentaController::class, 'estadoDeCuenta'])->name('ventas.estado-de-cuenta');
 Route::patch('ventas/{venta}/toggle-intereses', [VentaController::class, 'toggleIntereses'])->name('ventas.toggle-intereses');
+Route::post('ventas/{venta}/ajustar-anticipo', [VentaController::class, 'ajustarAnticipo'])->name('ventas.ajustar-anticipo');
 Route::patch('ventas/{venta}/change-moratorium-parameters', [VentaController::class, 'changeMoratoriumParameters'])->name('ventas.change-moratorium-parameters');
 
 // Files

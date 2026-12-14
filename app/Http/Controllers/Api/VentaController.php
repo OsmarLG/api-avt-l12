@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\Venta\AjustarAnticipoRequest;
 use App\Http\Requests\Api\Venta\CambiarCompradorRequest;
 use App\Http\Requests\Api\Venta\CancelVentaRequest;
 use App\Http\Requests\Api\Venta\ChangeMoratoriumParametersRequest;
@@ -10,6 +11,7 @@ use App\Http\Requests\Api\Venta\StoreVentaRequest;
 use App\Http\Requests\Api\Venta\UpdateVentaRequest;
 use App\Http\Resources\Api\VentaResource;
 use App\Models\Venta;
+use App\Services\Api\AjusteAnticipoService;
 use App\Services\Api\VentaService;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
@@ -159,6 +161,25 @@ class VentaController extends Controller
     {
         $detalle = $this->service->detalleInteresMoratorio($venta);
         return ApiResponse::ok($detalle, 'Detalle de intereses moratorio');
+    }
+
+    /**
+     * Adjust the down payment (anticipo) of a sale.
+     *
+     * Sets the anticipo amount and how much of it is paid, optionally how many
+     * monthly installments are paid, and recalculates balances. With
+     * `simular=true` it only returns the before/after preview without saving.
+     */
+    public function ajustarAnticipo(AjustarAnticipoRequest $request, Venta $venta, AjusteAnticipoService $ajustes)
+    {
+        $simular = $request->boolean('simular');
+
+        $resultado = $ajustes->ajustar($venta, $request->validated(), $request->user(), $simular);
+
+        return ApiResponse::ok(
+            $resultado,
+            $simular ? 'Vista previa del ajuste (no se guardó nada)' : 'Anticipo ajustado correctamente'
+        );
     }
 
     /**
