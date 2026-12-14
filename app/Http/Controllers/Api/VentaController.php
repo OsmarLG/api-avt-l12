@@ -164,11 +164,6 @@ class VentaController extends Controller
     }
 
     /**
-     * Change moratorium interest parameters for a sale.
-     *
-     * Updates intereses_porcentaje and intereses_dias_tregua, then recalculates interests and cache.
-     */
-    /**
      * Adjust the down payment (anticipo) of a sale.
      *
      * Sets the anticipo amount and how much of it is paid, optionally how many
@@ -187,6 +182,11 @@ class VentaController extends Controller
         );
     }
 
+    /**
+     * Change moratorium interest parameters for a sale.
+     *
+     * Updates intereses_porcentaje and intereses_dias_tregua, then recalculates interests and cache.
+     */
     public function changeMoratoriumParameters(ChangeMoratoriumParametersRequest $request, Venta $venta)
     {
         $venta = $this->service->changeMoratoriumParameters($venta, $request->validated());

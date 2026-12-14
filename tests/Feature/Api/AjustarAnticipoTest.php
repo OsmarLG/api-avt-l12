@@ -181,6 +181,45 @@ it('rechaza datos que no cuadran', function () {
     ])->assertStatus(422)->assertJsonValidationErrors('letras_pagadas');
 });
 
+it('un anticipo con saldo sólo acepta lo pagado que tenga abonos en el sistema', function () {
+    $user = User::factory()->create();
+    $venta = ventaConAnticipo();
+
+    // Sin abonos: dejarlo pagado a medias no se sostendría al recalcular intereses.
+    actingAs($user)->postJson("/api/ventas/{$venta->id}/ajustar-anticipo", [
+        'anticipo' => 3500,
+        'anticipo_pagado' => 1000,
+        'motivo' => 'x',
+    ])->assertStatus(422)->assertJsonValidationErrors('anticipo_pagado');
+
+    pagar($venta, 2000, $user);
+
+    actingAs($user)->postJson("/api/ventas/{$venta->id}/ajustar-anticipo", [
+        'anticipo' => 3500,
+        'anticipo_pagado' => 3000,
+        'motivo' => 'x',
+    ])->assertStatus(422)->assertJsonValidationErrors('anticipo_pagado');
+
+    // Lo pagado coincide con los abonos: se acepta y el saldo se mantiene al recalcular.
+    actingAs($user)->postJson("/api/ventas/{$venta->id}/ajustar-anticipo", [
+        'anticipo' => 3500,
+        'anticipo_pagado' => 2000,
+        'motivo' => 'Anticipo con 1,500 pendientes',
+    ])->assertOk()->assertJsonPath('data.despues.anticipo.saldo', 1500);
+
+    $venta->refresh()->update(['intereses_activo' => true]);
+    $venta->calcularIntereses();
+
+    expect((float) letra($venta, 0, 'anticipo')->fresh()->saldo)->toBeGreaterThanOrEqual(1500.0);
+
+    // Pagado completo sigue permitido aunque no haya abonos por todo.
+    actingAs($user)->postJson("/api/ventas/{$venta->id}/ajustar-anticipo", [
+        'anticipo' => 3500,
+        'anticipo_pagado' => 3500,
+        'motivo' => 'Pagado completo',
+    ])->assertOk()->assertJsonPath('data.despues.anticipo.estado', 'pagado');
+});
+
 it('el comando muestra la vista previa y aplica con --aplicar', function () {
     $venta = ventaConAnticipo(3500, 1500);
 

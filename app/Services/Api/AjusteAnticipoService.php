@@ -144,8 +144,28 @@ class AjusteAnticipoService
             $errores['anticipo_pagado'] = 'Lo pagado del anticipo debe estar entre 0 y el monto del anticipo.';
         }
 
-        if (! $venta->letras()->where('tipo', 'anticipo')->where('estado', '!=', 'cancelado')->exists()) {
+        $letraAnticipo = $venta->letras()
+            ->where('tipo', 'anticipo')
+            ->where('estado', '!=', 'cancelado')
+            ->orderBy('id')
+            ->first();
+
+        if (! $letraAnticipo) {
             $errores['anticipo'] = 'La venta no tiene letra de anticipo.';
+        }
+
+        // Un anticipo con saldo es una letra pendiente y vencida: al calcular intereses su
+        // saldo se recalcula como monto − abonos activos. Si lo pagado no coincide con esos
+        // abonos, el ajuste se perdería en el siguiente cálculo.
+        if ($letraAnticipo && ! isset($errores['anticipo_pagado']) && $monto - $pagado > self::TOLERANCIA) {
+            $abonado = $this->abonado($letraAnticipo);
+
+            if (abs($pagado - $abonado) > self::TOLERANCIA) {
+                $errores['anticipo_pagado'] = sprintf(
+                    'Si el anticipo queda con saldo, lo pagado debe coincidir con los abonos registrados en el sistema (%s). Registra el pago que falta o marca el anticipo como pagado completo.',
+                    $this->dinero($abonado)
+                );
+            }
         }
 
         if ($letrasPagadas !== null) {

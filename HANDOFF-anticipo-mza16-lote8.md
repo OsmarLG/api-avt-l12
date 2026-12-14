@@ -74,7 +74,7 @@ Commit `28b84cb` en `ajustar-anticipo`:
 | `app/Http/Controllers/Api/VentaController.php` | Acción `ajustarAnticipo` |
 | `routes/ventas.php` | `POST ventas/{venta}/ajustar-anticipo` |
 | `app/Console/Commands/AjustarAnticipoCommand.php` | Comando `ventas:ajustar-anticipo` |
-| `tests/Feature/Api/AjustarAnticipoTest.php` | 5 pruebas |
+| `tests/Feature/Api/AjustarAnticipoTest.php` | 6 pruebas |
 
 Qué hace el ajuste, en una transacción:
 
@@ -99,7 +99,11 @@ Avisos que devuelve (no bloquean):
 
 Validaciones: venta no cancelada, que tenga letra de anticipo, `0 ≤ anticipo ≤
 costo_lote`, `0 ≤ anticipo_pagado ≤ anticipo`, `0 ≤ letras_pagadas ≤ nº de letras`,
-`motivo` obligatorio en la API (y para `--aplicar` en el comando).
+`motivo` obligatorio en la API (y para `--aplicar` en el comando). Si el anticipo
+queda con saldo, `anticipo_pagado` debe coincidir con los abonos activos del anticipo:
+una letra pendiente vencida recalcula su saldo como monto − abonos al calcular
+intereses, así que un pago parcial "fuera del sistema" se perdería. Pagado completo
+sí se permite sin abonos.
 
 ### Uso por API (para un botón en el front)
 
@@ -146,7 +150,7 @@ mysql -uroot -e "CREATE DATABASE IF NOT EXISTS avt_testing"
 php artisan test tests/Feature/Api/AjustarAnticipoTest.php
 ```
 
-Resultado: **5 pruebas, 44 aserciones, todas pasan**. Una reproduce el caso real:
+Resultado: **6 pruebas, 56 aserciones, todas pasan**. Una reproduce el caso real:
 anticipo de 3,500 con pago de 2,000, luego pago de 6,000 (3 letras) que se recorre
 y deja la letra 3 con 1,500; tras el ajuste queda pendiente desde la 4 y el
 siguiente pago cae en la 4.
